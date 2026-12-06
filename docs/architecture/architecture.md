@@ -251,18 +251,16 @@ Recorded at baseline. Each should be resolved or covered by an ADR.
 
 | Rule(s) | Deviation | Location |
 |---------|-----------|----------|
-| API-6, BND-3 | `mediator.Send` is not awaited in `POST /invoices`; the response contains a `Task`, not the ID, and the use case runs after the response is returned. | `Invoicing.Api/Invoices/InvoiceApi.cs` |
 | DOM-3 | An invoice can be created with no items (a zero-total invoice can never become `Paid`). Item invariants (description, quantity, price) are enforced. | `Invoice.cs` |
 | DOM-2 | `Overdue` is never assigned. | `Invoice.cs` |
 | DOM-6 | `Invoice` references the `Customer` object rather than its identity. | `Invoice.cs` |
-| API-7, BND-5 | Create-invoice raises `ArgumentException` for a missing customer, outside the ADR-003 convention (would surface as 500). | `CreateInvoiceCommandHandler.cs` |
 | APP-7 | `ICustomerRepository` methods and `IInvoiceRepository.GetAllAsync` do not accept `CancellationToken`. | `ICustomerRepository.cs`, `IInvoiceRepository.cs` |
 | PER-6 | Payment reference uniqueness relies on the use-case check; the unique index on `Payment.Reference` is not enforced by EF Core InMemory, so concurrent requests can race. Concurrent payments can also exceed the balance (no concurrency control). | `RegisterPaymentCommandHandler.cs`, `InvoiceConfiguration.cs` |
 | PER-5 | Read-only invoice query uses tracking. | `InvoiceRepository.cs` |
 | BND-3 | No `GET /invoices/{id}` resource for the `Created` location. | `InvoiceApi.cs` |
 | DEP-3 | Several namespaces don't match their folders (for example `Invoicing.Application`, `Invoicing.Infrastructure` at the root). | `Application/Common/Abstractions/*`, `Application/Invoices/CreateInvoice/*`, `Infrastructure/Data/*` |
 | TST-6 | `DateTime.UtcNow` is read directly (Domain for creation/sending; the payment handler for `ReceivedAt`). | `Invoice.cs`, `RegisterPaymentCommandHandler.cs` |
-| TST-1…4 | Tests exist only for SPEC-001 (Register Payment); existing use cases (create invoice, list invoices, list customers) are untested. | — |
+| TST-1…4 | Existing use cases list invoices and list customers are untested (create invoice has integration tests). | — |
 | TST-5 | No automated architecture (dependency-rule) tests. | — |
 
 ## 11. Dependency diagram
