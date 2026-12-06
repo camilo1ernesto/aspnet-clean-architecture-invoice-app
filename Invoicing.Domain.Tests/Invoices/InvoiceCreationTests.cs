@@ -25,6 +25,34 @@ public class InvoiceCreationTests
     }
 
     [Fact]
+    public void Lines_are_numbered_in_the_order_they_are_given()
+    {
+        var invoice = Invoice.CreateNew(Customer,
+        [
+            new InvoiceLine("Third-alphabetically", 1, 1m),
+            new InvoiceLine("Alpha", 1, 2m),
+            new InvoiceLine("Beta", 1, 3m)
+        ]);
+
+        Assert.Equal([1, 2, 3], invoice.Items.Select(i => i.Position));
+        Assert.Equal(["Third-alphabetically", "Alpha", "Beta"], invoice.Items.Select(i => i.Description));
+    }
+
+    [Fact]
+    public void Single_line_gets_position_one()
+    {
+        var invoice = Invoice.CreateNew(Customer, [new InvoiceLine("Service", 1, 10m)]);
+
+        Assert.Equal(1, Assert.Single(invoice.Items).Position);
+    }
+
+    [Fact]
+    public void Invoice_without_lines_has_no_positions()
+    {
+        Assert.Empty(Invoice.CreateNew(Customer, []).Items);
+    }
+
+    [Fact]
     public void Free_item_with_zero_unit_price_is_allowed()
     {
         var invoice = Invoice.CreateNew(Customer, [new InvoiceLine("Onboarding", 1, 0m)]);

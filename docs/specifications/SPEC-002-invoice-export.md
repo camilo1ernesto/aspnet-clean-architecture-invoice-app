@@ -1,6 +1,6 @@
 # SPEC-002: Invoice Export
 
-> **Status:** Draft. Open questions resolved on 2026-12-06 (see §7).
+> **Status:** Implemented (2026-12-06), per [PL-001](../plans/PL-001-SPEC-002-invoice-export.md). Open questions resolved on 2026-12-06 (see §7).
 > **Depends on:** `docs/architecture/architecture.md`, ADR-001, ADR-002, ADR-003, [ADR-004](../architecture/adr/ADR-004-invoice-export.md)
 > **Prerequisite:** [SPEC-003 Invoice Number](SPEC-003-invoice-number.md). It must be delivered before or together with this spec (BR-12).
 > **Note:** this spec is more detailed than SPEC-001 on purpose. Export is the first feature that sends bulk financial data outside the system, so the security and performance rules have to be explicit.
@@ -47,7 +47,7 @@ GET /invoices/export?format=csv&level=invoice|line&status=&customerId=&createdFr
 |---|---|
 | **Domain** | Calculated values only (BR-5). No new behaviour needed for export. The invoice number belongs to SPEC-003. |
 | **Application** | `ExportInvoicesQuery` slice (`Invoices/ExportInvoices/`):<br>• validates the parameters (BR-2, BR-3);<br>• gets rows through a read port;<br>• enforces BR-8;<br>• passes rows to a formatter port.<br>Defines the `InvoiceExportRow` and `InvoiceLineExportRow` DTOs, the ports, and a configuration abstraction for the currency (BR-11). |
-| **Infrastructure** | Implements the read port with EF Core, implements `IInvoiceExportFormatter` for CSV, and binds the currency setting from configuration. |
+| **Infrastructure** | Implements the read port with EF Core, implements `IInvoiceExportFormatter` for CSV, The currency setting is bound in the composition root (ADR-004 Amendment 1). |
 | **Api** | Binds query parameters, applies the feature flag and interim controls (§4), calls `IMediator.Send`, and writes the stream to the response with the right headers. Contains no formatting and no business logic. |
 
 ### 3.2 Ports (Application-owned, per AP-3 and PER-1)
@@ -94,7 +94,7 @@ GET /invoices/export?format=csv&level=invoice|line&status=&customerId=&createdFr
 - **Client disconnect:** the `CancellationToken` stops the query and the write.
 
 ### 3.6 Governance
-- **ADR-004** (Proposed) records the export decisions: format and streaming, formatter location, read-path option (a), the currency source, and the interim security controls for shipping before authentication.
+- **ADR-004** (Accepted 2026-12-06) records the export decisions: format and streaming, formatter location, read-path option (a), the currency source, and the interim security controls for shipping before authentication.
 - **No new third-party packages for CSV.** A hand-written RFC 4180 writer is enough. Any library (for example for XLSX later) needs its own explanation (`CLAUDE.md`).
 - **`architecture.md`:** in the change that implements this spec (GOV-4):
   - add the new read port to §3.2 and §6;

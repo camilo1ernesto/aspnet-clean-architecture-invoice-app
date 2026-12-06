@@ -29,8 +29,17 @@ that host the API. ADR-001 deferred the choice of test tooling to a separate ADR
    | `Invoicing.Application.Tests` | Application (+ Domain transitively) | Handlers and pipeline behaviours against fakes (TST-2) |
    | `Invoicing.Api.IntegrationTests` | Api (+ Application, Infrastructure, Domain transitively) | HTTP endpoints hosted in-process against the configured persistence provider (TST-3, TST-4) |
 
+   | `Invoicing.Infrastructure.Tests` | Infrastructure (+ Application, Domain transitively) | Unit tests for Infrastructure adapters with no HTTP surface, such as the CSV export formatter (Amendment 1) |
+
 5. `Invoicing.Application` exposes its internals to `Invoicing.Application.Tests` only
    (`InternalsVisibleTo`), so handlers stay `internal` (APP-8).
+
+### Amendment 1 (2026-12-06, SPEC-002 / ADR-004)
+
+- Adds `Invoicing.Infrastructure.Tests` for adapters whose rules need focused unit tests and have no HTTP surface. The first is the CSV formatter, with its escaping and formula-injection rules.
+- It uses the same packages and versions as the other test projects. No new dependency is added.
+- `Invoicing.Infrastructure` exposes its internals to this project only (`InternalsVisibleTo`), so adapters stay `internal`.
+- Behaviour that is reachable over HTTP is still tested in `Invoicing.Api.IntegrationTests`.
 
 ## Consequences
 

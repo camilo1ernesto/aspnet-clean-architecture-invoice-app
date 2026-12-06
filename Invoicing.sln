@@ -16,6 +16,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Invoicing.Api.IntegrationTe
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Invoicing.ArchitectureTests", "Invoicing.ArchitectureTests\Invoicing.ArchitectureTests.csproj", "{2CA5458C-EEF9-4528-88AA-E3955705B240}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Invoicing.Infrastructure.Tests", "Invoicing.Infrastructure.Tests\Invoicing.Infrastructure.Tests.csproj", "{C10C3723-1407-4637-BA56-154D9EACF636}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -122,6 +124,18 @@ Global
 		{2CA5458C-EEF9-4528-88AA-E3955705B240}.Release|x64.Build.0 = Release|Any CPU
 		{2CA5458C-EEF9-4528-88AA-E3955705B240}.Release|x86.ActiveCfg = Release|Any CPU
 		{2CA5458C-EEF9-4528-88AA-E3955705B240}.Release|x86.Build.0 = Release|Any CPU
+		{C10C3723-1407-4637-BA56-154D9EACF636}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C10C3723-1407-4637-BA56-154D9EACF636}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C10C3723-1407-4637-BA56-154D9EACF636}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{C10C3723-1407-4637-BA56-154D9EACF636}.Debug|x64.Build.0 = Debug|Any CPU
+		{C10C3723-1407-4637-BA56-154D9EACF636}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{C10C3723-1407-4637-BA56-154D9EACF636}.Debug|x86.Build.0 = Debug|Any CPU
+		{C10C3723-1407-4637-BA56-154D9EACF636}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C10C3723-1407-4637-BA56-154D9EACF636}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C10C3723-1407-4637-BA56-154D9EACF636}.Release|x64.ActiveCfg = Release|Any CPU
+		{C10C3723-1407-4637-BA56-154D9EACF636}.Release|x64.Build.0 = Release|Any CPU
+		{C10C3723-1407-4637-BA56-154D9EACF636}.Release|x86.ActiveCfg = Release|Any CPU
+		{C10C3723-1407-4637-BA56-154D9EACF636}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

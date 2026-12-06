@@ -38,7 +38,7 @@ The solution is a Web API for managing customers and invoices. Its architecture 
 
 Contains the core business model:
 
-- core business concepts (currently: `Customer`, `Invoice`, `InvoiceItem`, `InvoiceStatus`, `DocumentNumber`, `DocumentSeries`);
+- core business concepts (currently: `Customer`, `Invoice`, `InvoiceItem`, `InvoiceStatus`, `DocumentNumber`, `DocumentSeries`). `InvoiceItem.Position` records the order lines were added (SPEC-002);
 - entities and aggregate roots (`Invoice` is the aggregate root for its `InvoiceItem`s);
 - value objects where a concept is defined by its value rather than identity (for example `DocumentNumber`, the only owner of the document-number format, ADR-005);
 - business invariants, enforced by the entities themselves;
@@ -65,9 +65,10 @@ Rules:
 Orchestrates use cases:
 
 - one use case per command or query, organised as vertical slices
-  (`Invoices/CreateInvoice`, `Invoices/GetInvoices`, `Invoices/SendInvoice`, `Invoices/RegisterPayment`, `Customers/GetCustomers`);
+  (`Invoices/CreateInvoice`, `Invoices/GetInvoices`, `Invoices/SendInvoice`, `Invoices/RegisterPayment`, `Invoices/ExportInvoices`, `Customers/GetCustomers`);
 - use cases are dispatched through MediatR (`IRequest` / `IRequestHandler`);
-- defines the ports use cases need (`IInvoiceRepository`, `ICustomerRepository`, `IUnitOfWork`, `IDocumentNumberSequence`);
+- defines the ports use cases need (`IInvoiceRepository`, `ICustomerRepository`, `IUnitOfWork`, `IDocumentNumberSequence`,
+  `IInvoiceExportReader`, `IInvoiceExportFormatter`);
 - defines use-case input (commands/queries) and output (response DTOs).
 
 Rules:
@@ -170,9 +171,11 @@ to enforce it.
 ## 6. Persistence boundaries
 
 - **PER-1** Persistence is accessed only through Application-defined ports
-  (`IInvoiceRepository`, `ICustomerRepository`, `IUnitOfWork`, `IDocumentNumberSequence`).
+  (`IInvoiceRepository`, `ICustomerRepository`, `IUnitOfWork`, `IDocumentNumberSequence`,
+  `IInvoiceExportReader`).
 - **PER-2** Repositories are defined per aggregate root. There is no repository for
-  `InvoiceItem`; it is persisted through `Invoice`.
+  `InvoiceItem`; it is persisted through `Invoice`. Read-side ports for reporting, such as
+  `IInvoiceExportReader` (ADR-004), are separate from repositories and never write.
 - **PER-3** `IUnitOfWork` commits all changes made in the current scope. It is implemented by
   `ApplicationDbContext` and must resolve to the same instance the repositories use (INF-5).
   A lost optimistic-concurrency check surfaces as the Application `ConcurrencyConflictException`
@@ -260,6 +263,15 @@ Recorded at baseline. Each should be resolved or covered by an ADR.
 | APP-7 | `ICustomerRepository` methods and `IInvoiceRepository.GetAllAsync` do not accept `CancellationToken`. | `ICustomerRepository.cs`, `IInvoiceRepository.cs` |
 | PER-6 | Payment reference uniqueness relies on the use-case check; the unique index on `Payment.Reference` is not enforced by EF Core InMemory, so concurrent requests can race. Concurrent payments can also exceed the balance: the `Invoice` concurrency token (ADR-005) is renewed only when the invoice row itself changes, not when a payment is added. | `RegisterPaymentCommandHandler.cs`, `InvoiceConfiguration.cs` |
 | PER-6 | The unique index on `Invoice.InvoiceNumber` is not enforced by EF Core InMemory and has no filter for non-null values. A relational provider needs `WHERE InvoiceNumber IS NOT NULL`, and must run the retrofit in batches inside a transaction (ADR-005 Amendment 1, C7). Until then, uniqueness relies on the in-process numbering lock. | `InvoiceConfiguration.cs`, `DbInitializer.cs` |
+| GOV-5, SEC | Invoice export ships without authentication. Interim controls: feature flag off by default, trusted networks only, per-IP rate limiting and audit (ADR-004 decision 6). | `InvoiceExportApi.cs` |
+| SEC | The export audit trail is application logs, not a durable audit store (SPEC-002 SEC-7, PL-001). | `InvoiceExportApi.cs` |
+| PER-6 | `InvoiceItem.Position` has no backfill for lines saved before SPEC-002. Not needed on InMemory (recreated on each start); a relational provider must backfill it. | `InvoiceConfiguration.cs` |
+| SEC | Export rate limit and audit IP use the connection's remote address. No forwarded-headers support is configured, so behind a proxy all clients share one limit and the audit records the proxy IP. IPv6 is partitioned per address, not per prefix. Must be decided before the flag is enabled behind a proxy (ADR-004 Amendment 1). | `Program.cs` |
+| SEC | Formula-injection protection covers exactly the SEC-5 triggers. Leading whitespace before a trigger and full-width variants (for example `＝`) are not neutralised; extending SEC-5 is for the spec owner. | `CsvInvoiceExportFormatter.cs` |
+| SEC | `AllowedHosts` is `*`. Host filtering would be cheap defence in depth where the export is enabled. | `appsettings.json` |
+| PER-6 | The row cap is checked against a count; the rows are then read in offset-paged batches without a snapshot, so concurrent inserts can change the output. The audit records the rows actually written. | `ExportInvoicesQueryHandler.cs`, `InvoiceExportReader.cs` |
+| ADR-004 | Domain `InvoiceStatus` names are the `status` filter values and the CSV `Status` column, so renaming a member changes the external file format. `ExportCriteria` exposes the Domain enum. The reader returns rows with an empty currency, which the handler fills in; both change when the Money ADR moves currency onto the invoice. | `ExportInvoicesQueryHandler.cs`, `InvoiceExportReader.cs` |
+| PER-6 | SPEC-002 PERF-2 (latency for 10,000 rows) is not proven: InMemory can't measure it. | `InvoiceExportReader.cs` |
 | PER-5 | Read-only invoice query uses tracking. | `InvoiceRepository.cs` |
 | BND-3 | No `GET /invoices/{id}` resource for the `Created` location. | `InvoiceApi.cs` |
 | DEP-3 | Several namespaces don't match their folders (for example `Invoicing.Application`, `Invoicing.Infrastructure` at the root). | `Application/Common/Abstractions/*`, `Application/Invoices/CreateInvoice/*`, `Infrastructure/Data/*` |
@@ -284,7 +296,9 @@ Recorded at baseline. Each should be resolved or covered by an ADR.
 │  Ports: IInvoiceRepository,      │   │  CustomerRepository              │
 │         ICustomerRepository,     │   │  Mapping, seeding, retrofit      │
 │         IUnitOfWork, IDocument-  │   │  DocumentNumberSequence          │
-│         NumberSequence           │   │  implements Application ports    │
+│         NumberSequence,          │   │  InvoiceExportReader             │
+│         IInvoiceExportReader,    │   │  CsvInvoiceExportFormatter       │
+│         IInvoiceExportFormatter  │   │  implements Application ports    │
 └───────────────┬──────────────────┘   └───────────────┬──────────────────┘
                 │ depends on                           │ depends on
                 ▼                                      ▼

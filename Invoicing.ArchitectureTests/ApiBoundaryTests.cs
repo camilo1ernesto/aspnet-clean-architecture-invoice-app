@@ -34,6 +34,8 @@ public class ApiBoundaryTests
     [InlineData("Invoicing.Application.ICustomerRepository")]
     [InlineData("Invoicing.Application.IUnitOfWork")]
     [InlineData("Invoicing.Application.IDocumentNumberSequence")]
+    [InlineData("Invoicing.Application.IInvoiceExportReader")]
+    [InlineData("Invoicing.Application.IInvoiceExportFormatter")]
     public void Api_should_not_use_persistence_ports_outside_composition_root(string persistencePort) =>
         AssertNoDependency(ApiTypesOutsideCompositionRoot(), persistencePort);
 
