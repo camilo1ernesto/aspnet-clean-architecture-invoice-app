@@ -242,6 +242,7 @@ Implicit decisions in the current code that should be captured as initial ADRs:
 Further ADRs:
 
 - [ADR-002](adr/ADR-002-test-tooling.md) — Test tooling.
+- [ADR-004](adr/ADR-004-invoice-export.md) — Invoice export (Proposed).
 
 ## 10. Known deviations from the intended architecture
 
