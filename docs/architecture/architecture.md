@@ -38,11 +38,12 @@ The solution is a Web API for managing customers and invoices. Its architecture 
 
 Contains the core business model:
 
-- core business concepts (currently: `Customer`, `Invoice`, `InvoiceItem`, `InvoiceStatus`);
+- core business concepts (currently: `Customer`, `Invoice`, `InvoiceItem`, `InvoiceStatus`, `DocumentNumber`, `DocumentSeries`);
 - entities and aggregate roots (`Invoice` is the aggregate root for its `InvoiceItem`s);
-- value objects where a concept is defined by its value rather than identity;
+- value objects where a concept is defined by its value rather than identity (for example `DocumentNumber`, the only owner of the document-number format, ADR-005);
 - business invariants, enforced by the entities themselves;
-- domain behaviour (for example invoice creation and status transitions such as `MarkAsSent` and `RegisterPayment`);
+- domain behaviour (for example invoice creation and status transitions such as `MarkAsSent` and `RegisterPayment`).
+  An invoice gets its number when it is sent (`MarkAsSent(number, sentAt)`), and only a sent invoice accepts payments (ADR-005, SPEC-003);
 - domain events, only where a domain occurrence must be observed outside the aggregate.
 
 Rules:
@@ -64,9 +65,9 @@ Rules:
 Orchestrates use cases:
 
 - one use case per command or query, organised as vertical slices
-  (`Invoices/CreateInvoice`, `Invoices/GetInvoices`, `Customers/GetCustomers`);
+  (`Invoices/CreateInvoice`, `Invoices/GetInvoices`, `Invoices/SendInvoice`, `Invoices/RegisterPayment`, `Customers/GetCustomers`);
 - use cases are dispatched through MediatR (`IRequest` / `IRequestHandler`);
-- defines the ports use cases need (`IInvoiceRepository`, `ICustomerRepository`, `IUnitOfWork`);
+- defines the ports use cases need (`IInvoiceRepository`, `ICustomerRepository`, `IUnitOfWork`, `IDocumentNumberSequence`);
 - defines use-case input (commands/queries) and output (response DTOs).
 
 Rules:
@@ -169,11 +170,13 @@ to enforce it.
 ## 6. Persistence boundaries
 
 - **PER-1** Persistence is accessed only through Application-defined ports
-  (`IInvoiceRepository`, `ICustomerRepository`, `IUnitOfWork`).
+  (`IInvoiceRepository`, `ICustomerRepository`, `IUnitOfWork`, `IDocumentNumberSequence`).
 - **PER-2** Repositories are defined per aggregate root. There is no repository for
   `InvoiceItem`; it is persisted through `Invoice`.
 - **PER-3** `IUnitOfWork` commits all changes made in the current scope. It is implemented by
   `ApplicationDbContext` and must resolve to the same instance the repositories use (INF-5).
+  A lost optimistic-concurrency check surfaces as the Application `ConcurrencyConflictException`
+  (409), and `Reset()` discards pending changes so a use case can retry (ADR-005).
 - **PER-4** ORM types (`DbContext`, `DbSet`, `IQueryable` from the provider) do not cross out of
   Infrastructure.
 - **PER-5** Read operations that do not modify state should not track entities.
@@ -255,13 +258,13 @@ Recorded at baseline. Each should be resolved or covered by an ADR.
 | DOM-2 | `Overdue` is never assigned. | `Invoice.cs` |
 | DOM-6 | `Invoice` references the `Customer` object rather than its identity. | `Invoice.cs` |
 | APP-7 | `ICustomerRepository` methods and `IInvoiceRepository.GetAllAsync` do not accept `CancellationToken`. | `ICustomerRepository.cs`, `IInvoiceRepository.cs` |
-| PER-6 | Payment reference uniqueness relies on the use-case check; the unique index on `Payment.Reference` is not enforced by EF Core InMemory, so concurrent requests can race. Concurrent payments can also exceed the balance (no concurrency control). | `RegisterPaymentCommandHandler.cs`, `InvoiceConfiguration.cs` |
+| PER-6 | Payment reference uniqueness relies on the use-case check; the unique index on `Payment.Reference` is not enforced by EF Core InMemory, so concurrent requests can race. Concurrent payments can also exceed the balance: the `Invoice` concurrency token (ADR-005) is renewed only when the invoice row itself changes, not when a payment is added. | `RegisterPaymentCommandHandler.cs`, `InvoiceConfiguration.cs` |
+| PER-6 | The unique index on `Invoice.InvoiceNumber` is not enforced by EF Core InMemory and has no filter for non-null values. A relational provider needs `WHERE InvoiceNumber IS NOT NULL`, and must run the retrofit in batches inside a transaction (ADR-005 Amendment 1, C7). Until then, uniqueness relies on the in-process numbering lock. | `InvoiceConfiguration.cs`, `DbInitializer.cs` |
 | PER-5 | Read-only invoice query uses tracking. | `InvoiceRepository.cs` |
 | BND-3 | No `GET /invoices/{id}` resource for the `Created` location. | `InvoiceApi.cs` |
 | DEP-3 | Several namespaces don't match their folders (for example `Invoicing.Application`, `Invoicing.Infrastructure` at the root). | `Application/Common/Abstractions/*`, `Application/Invoices/CreateInvoice/*`, `Infrastructure/Data/*` |
-| TST-6 | `DateTime.UtcNow` is read directly (Domain for creation/sending; the payment handler for `ReceivedAt`). | `Invoice.cs`, `RegisterPaymentCommandHandler.cs` |
+| TST-6 | `DateTime.UtcNow` is read directly (Domain for `CreatedAt`; the payment handler for `ReceivedAt`). Sending uses `TimeProvider` (ADR-005). | `Invoice.cs`, `RegisterPaymentCommandHandler.cs` |
 | TST-1…4 | Existing use cases list invoices and list customers are untested (create invoice has integration tests). | — |
-| TST-5 | No automated architecture (dependency-rule) tests. | — |
 
 ## 11. Dependency diagram
 
@@ -279,8 +282,9 @@ Recorded at baseline. Each should be resolved or covered by an ADR.
 │  Commands / Queries / Handlers   │   │  ApplicationDbContext (UoW)      │
 │  Response DTOs                   │◄──┤  InvoiceRepository               │
 │  Ports: IInvoiceRepository,      │   │  CustomerRepository              │
-│         ICustomerRepository,     │   │  Mapping, seeding                │
-│         IUnitOfWork              │   │  implements Application ports    │
+│         ICustomerRepository,     │   │  Mapping, seeding, retrofit      │
+│         IUnitOfWork, IDocument-  │   │  DocumentNumberSequence          │
+│         NumberSequence           │   │  implements Application ports    │
 └───────────────┬──────────────────┘   └───────────────┬──────────────────┘
                 │ depends on                           │ depends on
                 ▼                                      ▼
