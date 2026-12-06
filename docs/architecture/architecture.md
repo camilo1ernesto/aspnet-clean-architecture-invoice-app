@@ -242,8 +242,8 @@ Implicit decisions in the current code that should be captured as initial ADRs:
 Further ADRs:
 
 - [ADR-002](adr/ADR-002-test-tooling.md) — Test tooling.
-- [ADR-004](adr/ADR-004-invoice-export.md) — Invoice export (Proposed).
-- [ADR-005](adr/ADR-005-document-numbering.md) — Document numbering (Proposed).
+- [ADR-004](adr/ADR-004-invoice-export.md) — Invoice export.
+- [ADR-005](adr/ADR-005-document-numbering.md) — Document numbering.
 
 ## 10. Known deviations from the intended architecture
 
@@ -252,7 +252,6 @@ Recorded at baseline. Each should be resolved or covered by an ADR.
 | Rule(s) | Deviation | Location |
 |---------|-----------|----------|
 | API-6, BND-3 | `mediator.Send` is not awaited in `POST /invoices`; the response contains a `Task`, not the ID, and the use case runs after the response is returned. | `Invoicing.Api/Invoices/InvoiceApi.cs` |
-| INF-5, PER-3 | `IUnitOfWork` is registered as a separate `ApplicationDbContext` instance from the one repositories use. | `Invoicing.Infrastructure/DependencyInjection.cs` |
 | DOM-3 | An invoice can be created with no items (a zero-total invoice can never become `Paid`). Item invariants (description, quantity, price) are enforced. | `Invoice.cs` |
 | DOM-2 | `Overdue` is never assigned. | `Invoice.cs` |
 | DOM-6 | `Invoice` references the `Customer` object rather than its identity. | `Invoice.cs` |

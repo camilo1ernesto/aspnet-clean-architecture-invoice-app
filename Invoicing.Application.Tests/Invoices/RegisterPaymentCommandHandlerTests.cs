@@ -10,12 +10,13 @@ namespace Invoicing.Application.Tests.Invoices;
 public class RegisterPaymentCommandHandlerTests
 {
     private readonly FakeInvoiceRepository _repository = new();
+    private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly RegisterPaymentCommandHandler _handler;
     private readonly Invoice _invoice;
 
     public RegisterPaymentCommandHandlerTests()
     {
-        _handler = new RegisterPaymentCommandHandler(_repository);
+        _handler = new RegisterPaymentCommandHandler(_repository, _unitOfWork);
 
         // Total = 100
         _invoice = Invoice.CreateNew(new Customer("John Doe", "johndoe@example.com"),
@@ -29,7 +30,7 @@ public class RegisterPaymentCommandHandlerTests
         var response = await _handler.Handle(
             new RegisterPaymentCommand(_invoice.Id, 40m, "REF-1"), CancellationToken.None);
 
-        Assert.Equal(1, _repository.FakeUnitOfWork.CommitCount);
+        Assert.Equal(1, _unitOfWork.CommitCount);
         Assert.Equal(_invoice.Id, response.InvoiceId);
         Assert.Equal(40m, response.Amount);
         Assert.Equal("REF-1", response.Reference);
@@ -44,7 +45,7 @@ public class RegisterPaymentCommandHandlerTests
         var response = await _handler.Handle(
             new RegisterPaymentCommand(_invoice.Id, 100m, "REF-1"), CancellationToken.None);
 
-        Assert.Equal(1, _repository.FakeUnitOfWork.CommitCount);
+        Assert.Equal(1, _unitOfWork.CommitCount);
         Assert.Equal(0m, response.OutstandingBalance);
         Assert.Equal(nameof(InvoiceStatus.Paid), response.InvoiceStatus);
     }
@@ -55,7 +56,7 @@ public class RegisterPaymentCommandHandlerTests
         await Assert.ThrowsAsync<NotFoundException>(() => _handler.Handle(
             new RegisterPaymentCommand(Guid.NewGuid(), 40m, "REF-1"), CancellationToken.None));
 
-        Assert.Equal(0, _repository.FakeUnitOfWork.CommitCount);
+        Assert.Equal(0, _unitOfWork.CommitCount);
     }
 
     [Fact]
@@ -67,7 +68,7 @@ public class RegisterPaymentCommandHandlerTests
             new RegisterPaymentCommand(_invoice.Id, 40m, "REF-1"), CancellationToken.None));
 
         Assert.Equal(InvoiceErrors.PaymentReferenceDuplicate, ex.Code);
-        Assert.Equal(0, _repository.FakeUnitOfWork.CommitCount);
+        Assert.Equal(0, _unitOfWork.CommitCount);
         Assert.Empty(_invoice.Payments);
     }
 
@@ -78,7 +79,7 @@ public class RegisterPaymentCommandHandlerTests
             new RegisterPaymentCommand(_invoice.Id, 150m, "REF-1"), CancellationToken.None));
 
         Assert.Equal(InvoiceErrors.PaymentExceedsOutstandingBalance, ex.Code);
-        Assert.Equal(0, _repository.FakeUnitOfWork.CommitCount);
+        Assert.Equal(0, _unitOfWork.CommitCount);
     }
 
     [Fact]
@@ -90,6 +91,6 @@ public class RegisterPaymentCommandHandlerTests
 
         Assert.NotEmpty(_repository.ReceivedTokens);
         Assert.All(_repository.ReceivedTokens, t => Assert.Equal(cts.Token, t));
-        Assert.Equal(cts.Token, Assert.Single(_repository.FakeUnitOfWork.ReceivedTokens));
+        Assert.Equal(cts.Token, Assert.Single(_unitOfWork.ReceivedTokens));
     }
 }

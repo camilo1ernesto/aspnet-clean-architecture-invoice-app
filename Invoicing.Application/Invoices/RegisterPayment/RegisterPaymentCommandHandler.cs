@@ -4,7 +4,7 @@ using MediatR;
 
 namespace Invoicing.Application.Invoices.RegisterPayment;
 
-internal class RegisterPaymentCommandHandler(IInvoiceRepository invoiceRepository)
+internal class RegisterPaymentCommandHandler(IInvoiceRepository invoiceRepository, IUnitOfWork unitOfWork)
     : IRequestHandler<RegisterPaymentCommand, RegisterPaymentResponse>
 {
     public async Task<RegisterPaymentResponse> Handle(
@@ -20,7 +20,7 @@ internal class RegisterPaymentCommandHandler(IInvoiceRepository invoiceRepositor
 
         var payment = invoice.RegisterPayment(request.Amount, request.Reference, DateTime.UtcNow);
 
-        await invoiceRepository.UnitOfWork.CommitAsync(cancellationToken);
+        await unitOfWork.CommitAsync(cancellationToken);
 
         return new RegisterPaymentResponse(
             payment.Id,

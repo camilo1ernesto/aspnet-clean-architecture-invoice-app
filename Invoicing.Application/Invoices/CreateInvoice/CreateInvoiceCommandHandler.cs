@@ -6,7 +6,8 @@ namespace Invoicing.Application;
 
 internal class CreateInvoiceCommandHandler(
     IInvoiceRepository invoiceRepository,
-    ICustomerRepository customerRepository
+    ICustomerRepository customerRepository,
+    IUnitOfWork unitOfWork
 ) : IRequestHandler<CreateInvoiceCommand, Guid>
 {
     public async Task<Guid> Handle(
@@ -20,7 +21,7 @@ internal class CreateInvoiceCommandHandler(
         var invoice = Invoice.CreateNew(customer, lines);
         invoiceRepository.Add(invoice);
         
-        await invoiceRepository.UnitOfWork.CommitAsync(cancellationToken);
+        await unitOfWork.CommitAsync(cancellationToken);
         return invoice.Id;
     }
 }

@@ -10,7 +10,8 @@ public static class DependencyInjection
     {
         services.AddDbContext<ApplicationDbContext>(o =>
             o.UseInMemoryDatabase("InvoiceDb"));
-        services.AddScoped<IUnitOfWork, ApplicationDbContext>();
+        // Forward to the scoped context AddDbContext registers, so repositories and the unit of work share it (INF-5, PER-3).
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<IInvoiceRepository, InvoiceRepository>();
         return services;

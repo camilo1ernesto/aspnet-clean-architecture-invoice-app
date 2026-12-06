@@ -26,6 +26,4 @@ internal class InvoiceRepository(ApplicationDbContext dbContext)
     public async Task<bool> PaymentReferenceExistsAsync(string reference, CancellationToken cancellationToken) =>
         await dbContext.Set<Payment>()
             .AnyAsync(p => p.Reference == reference, cancellationToken);
-
-    public IUnitOfWork UnitOfWork => dbContext;
 }

@@ -7,9 +7,6 @@ internal class FakeInvoiceRepository : IInvoiceRepository
     public List<Invoice> Invoices { get; } = [];
     public HashSet<string> ExistingPaymentReferences { get; } = [];
     public List<CancellationToken> ReceivedTokens { get; } = [];
-    public FakeUnitOfWork FakeUnitOfWork { get; } = new();
-
-    public IUnitOfWork UnitOfWork => FakeUnitOfWork;
 
     public void Add(Invoice invoice) => Invoices.Add(invoice);
 
@@ -25,18 +22,5 @@ internal class FakeInvoiceRepository : IInvoiceRepository
     {
         ReceivedTokens.Add(cancellationToken);
         return Task.FromResult(ExistingPaymentReferences.Contains(reference));
-    }
-}
-
-internal class FakeUnitOfWork : IUnitOfWork
-{
-    public int CommitCount { get; private set; }
-    public List<CancellationToken> ReceivedTokens { get; } = [];
-
-    public Task CommitAsync(CancellationToken cancellationToken)
-    {
-        CommitCount++;
-        ReceivedTokens.Add(cancellationToken);
-        return Task.CompletedTask;
     }
 }
