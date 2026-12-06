@@ -9,7 +9,8 @@ public static class InvoiceApi
 {
     public static void RegisterInvoiceApi(this WebApplication app)
     {
-        app.MapPost("/invoices", (CreateInvoiceRequest request, IMediator mediator) =>
+        app.MapPost("/invoices", async (
+            CreateInvoiceRequest request, IMediator mediator, CancellationToken cancellationToken) =>
         {
             var command = new CreateInvoiceCommand(
                 request.CustomerId, request.Items.Select(i => new CreateInvoiceLine(
@@ -18,7 +19,7 @@ public static class InvoiceApi
                     i.UnitPrice
                 )).ToList());
 
-            var newInvoiceId = mediator.Send(command);
+            var newInvoiceId = await mediator.Send(command, cancellationToken);
             return TypedResults.Created($"/invoices/{newInvoiceId}", newInvoiceId);
         }).WithName("CreateInvoice");
 

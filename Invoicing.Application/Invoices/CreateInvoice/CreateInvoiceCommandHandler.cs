@@ -1,3 +1,4 @@
+using Invoicing.Application.Common.Exceptions;
 using Invoicing.Domain;
 using Invoicing.Domain.Invoices;
 using MediatR;
@@ -13,8 +14,8 @@ internal class CreateInvoiceCommandHandler(
     public async Task<Guid> Handle(
         CreateInvoiceCommand request, CancellationToken cancellationToken)
     {
-        var customer = await customerRepository.GetByIdAsync(request.CustomerId);
-        if(customer == null) throw new ArgumentException(nameof(request.CustomerId));
+        var customer = await customerRepository.GetByIdAsync(request.CustomerId)
+            ?? throw new NotFoundException($"Customer '{request.CustomerId}' was not found.");
 
         var lines = request.Items.Select(i => new InvoiceLine(i.Description, i.Quantity, i.UnitPrice));
 
