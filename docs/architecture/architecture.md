@@ -243,6 +243,7 @@ Further ADRs:
 
 - [ADR-002](adr/ADR-002-test-tooling.md) — Test tooling.
 - [ADR-004](adr/ADR-004-invoice-export.md) — Invoice export (Proposed).
+- [ADR-005](adr/ADR-005-document-numbering.md) — Document numbering (Proposed).
 
 ## 10. Known deviations from the intended architecture
 

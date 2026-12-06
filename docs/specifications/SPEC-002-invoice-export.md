@@ -2,7 +2,7 @@
 
 > **Status:** Draft. Open questions resolved on 2026-12-06 (see §7).
 > **Depends on:** `docs/architecture/architecture.md`, ADR-001, ADR-002, ADR-003, [ADR-004](../architecture/adr/ADR-004-invoice-export.md)
-> **Prerequisite:** SPEC-003 Invoice Number (not yet written). It must be delivered before or together with this spec (BR-12).
+> **Prerequisite:** [SPEC-003 Invoice Number](SPEC-003-invoice-number.md). It must be delivered before or together with this spec (BR-12).
 > **Note:** this spec is more detailed than SPEC-001 on purpose. Export is the first feature that sends bulk financial data outside the system, so the security and performance rules have to be explicit.
 
 ## 1. Summary
@@ -37,7 +37,7 @@ GET /invoices/export?format=csv&level=invoice|line&status=&customerId=&createdFr
 | **BR-9** | **No contact data.** Customer email and other contact details are **not** exported. Only the minimum needed to identify the customer is included. |
 | **BR-10** | **Unsent invoices** have empty `SentAtUtc` and `DueAtUtc` cells, not the `0001-01-01` default (see `architecture.md` §10). |
 | **BR-11** | **Currency.** Every row has a `Currency` column with an ISO 4217 code (for example `EUR`). The Domain has no currency yet (`architecture.md` §9 item 8), so in v1 the value is **one system-wide configured currency** (ADR-004). When a Money ADR introduces currency on the invoice, the column must take its value from the invoice, with no change to the file layout. |
-| **BR-12** | **Invoice number.** `InvoiceNumber` is the readable sequential number defined by **SPEC-003 Invoice Number**. This spec depends on it. Until SPEC-003 is delivered, the export can't satisfy BR-4 and BR-4a. |
+| **BR-12** | **Invoice number.** `InvoiceNumber` is the readable sequential number defined by **SPEC-003 Invoice Number**. Numbers are assigned **when an invoice is sent** (SPEC-003 BR-1), so **unsent invoices have an empty `InvoiceNumber` cell**. This spec depends on SPEC-003; until it is delivered, the export can't satisfy BR-4 and BR-4a. |
 
 ## 3. Technical requirements
 
@@ -162,7 +162,7 @@ GET /invoices/export?format=csv&level=invoice|line&status=&customerId=&createdFr
 **Currency and invoice number**
 
 13. Every row's `Currency` equals the configured ISO 4217 code. The app refuses to start if the setting is missing or isn't a valid 3-letter code.
-14. Every row's `InvoiceNumber` equals the number assigned by SPEC-003.
+14. Every row's `InvoiceNumber` equals the number assigned by SPEC-003. For an unsent invoice it is empty.
 
 **Format**
 

@@ -6,6 +6,7 @@ Business Rules
 - Payment amount must be > 0.
 - Payment cannot exceed outstanding balance.
 - Payment reference must be unique.
+- Invoice must have been sent (amendment A-1).
 - Partial payments are permitted.
 - Invoice becomes paid once outstanding balance is zero.
 
@@ -22,3 +23,7 @@ Testing
 - Application/use-case tests.
 - Integration test.
 - Existing tests remain green.
+
+Amendments
+
+- A-1 (2026-12-06, from SPEC-003 Invoice Number, BR-13): a payment can only be registered on an invoice that has been sent (status Sent or Overdue). An unsent (Unpaid) invoice rejects payments with 422 and code invoice.payment.not_sent. Reason: invoice numbers are assigned when an invoice is sent, and a paid invoice can't be sent, so an invoice paid before sending would never get a number. All other rules above are unchanged.
