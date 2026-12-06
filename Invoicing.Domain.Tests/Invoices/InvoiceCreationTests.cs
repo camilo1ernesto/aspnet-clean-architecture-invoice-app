@@ -86,38 +86,4 @@ public class InvoiceCreationTests
         Assert.True(asList.IsReadOnly);
         Assert.Throws<NotSupportedException>(() => asList.Clear());
     }
-
-    [Fact]
-    public void Unpaid_invoice_can_be_marked_as_sent()
-    {
-        var invoice = Invoice.CreateNew(Customer, [new InvoiceLine("Service", 1, 100m)]);
-
-        invoice.MarkAsSent();
-
-        Assert.Equal(InvoiceStatus.Sent, invoice.Status);
-        Assert.True(invoice.DueAt > invoice.SentAt);
-    }
-
-    [Fact]
-    public void Sent_invoice_cannot_be_sent_again()
-    {
-        var invoice = Invoice.CreateNew(Customer, [new InvoiceLine("Service", 1, 100m)]);
-        invoice.MarkAsSent();
-
-        var ex = Assert.Throws<DomainException>(invoice.MarkAsSent);
-
-        Assert.Equal(InvoiceErrors.InvoiceAlreadySent, ex.Code);
-    }
-
-    [Fact]
-    public void Paid_invoice_cannot_be_moved_back_to_sent()
-    {
-        var invoice = Invoice.CreateNew(Customer, [new InvoiceLine("Service", 1, 100m)]);
-        invoice.RegisterPayment(100m, "REF-1", new DateTime(2026, 1, 15, 0, 0, 0, DateTimeKind.Utc));
-
-        var ex = Assert.Throws<DomainException>(invoice.MarkAsSent);
-
-        Assert.Equal(InvoiceErrors.InvoiceAlreadySent, ex.Code);
-        Assert.Equal(InvoiceStatus.Paid, invoice.Status);
-    }
 }

@@ -1,6 +1,7 @@
 using Invoicing.Domain.Abstractions;
 using Invoicing.Domain.Customers;
 using Invoicing.Domain.Invoices;
+using Invoicing.Domain.Numbering;
 
 namespace Invoicing.Domain.Tests.Invoices;
 
@@ -8,13 +9,40 @@ public class InvoicePaymentTests
 {
     private static readonly DateTime ReceivedAt = new(2026, 1, 15, 10, 0, 0, DateTimeKind.Utc);
 
-    // Total = 2 * 30 + 1 * 40 = 100
-    private static Invoice CreateInvoice() =>
+    // Total = 2 * 30 + 1 * 40 = 100. Payments require a sent invoice (SPEC-003 BR-13).
+    private static Invoice CreateInvoice()
+    {
+        var invoice = CreateUnsentInvoice();
+        invoice.MarkAsSent(DocumentNumber.Create("INV", 1), ReceivedAt.AddDays(-1));
+        return invoice;
+    }
+
+    private static Invoice CreateUnsentInvoice() =>
         Invoice.CreateNew(new Customer("John Doe", "johndoe@example.com"),
         [
             new InvoiceLine("Service", 2, 30m),
             new InvoiceLine("Support", 1, 40m)
         ]);
+
+    [Fact]
+    public void Unsent_invoice_rejects_payments()
+    {
+        var invoice = CreateUnsentInvoice();
+
+        var ex = Assert.Throws<DomainException>(() => invoice.RegisterPayment(10m, "REF-1", ReceivedAt));
+
+        Assert.Equal(InvoiceErrors.PaymentInvoiceNotSent, ex.Code);
+        Assert.Empty(invoice.Payments);
+        Assert.Equal(InvoiceStatus.Unpaid, invoice.Status);
+    }
+
+    [Fact]
+    public void Unsent_check_comes_before_amount_validation()
+    {
+        var ex = Assert.Throws<DomainException>(() => CreateUnsentInvoice().RegisterPayment(0m, "REF-1", ReceivedAt));
+
+        Assert.Equal(InvoiceErrors.PaymentInvoiceNotSent, ex.Code);
+    }
 
     [Fact]
     public void New_invoice_has_outstanding_balance_equal_to_sum_of_items()
@@ -35,7 +63,7 @@ public class InvoicePaymentTests
         var payment = invoice.RegisterPayment(40m, "REF-1", ReceivedAt);
 
         Assert.Equal(60m, invoice.OutstandingBalance);
-        Assert.Equal(InvoiceStatus.Unpaid, invoice.Status);
+        Assert.Equal(InvoiceStatus.Sent, invoice.Status);
         Assert.Equal(40m, payment.Amount);
         Assert.Equal("REF-1", payment.Reference);
         Assert.Equal(ReceivedAt, payment.ReceivedAt);
@@ -60,7 +88,7 @@ public class InvoicePaymentTests
 
         invoice.RegisterPayment(25.50m, "REF-1", ReceivedAt);
         invoice.RegisterPayment(34.50m, "REF-2", ReceivedAt);
-        Assert.Equal(InvoiceStatus.Unpaid, invoice.Status);
+        Assert.Equal(InvoiceStatus.Sent, invoice.Status);
 
         invoice.RegisterPayment(40m, "REF-3", ReceivedAt);
 
@@ -151,6 +179,6 @@ public class InvoicePaymentTests
     {
         Assert.Empty(invoice.Payments);
         Assert.Equal(100m, invoice.OutstandingBalance);
-        Assert.Equal(InvoiceStatus.Unpaid, invoice.Status);
+        Assert.Equal(InvoiceStatus.Sent, invoice.Status);
     }
 }

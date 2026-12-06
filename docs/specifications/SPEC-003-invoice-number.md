@@ -48,7 +48,7 @@ Three changes follow from numbering at send:
 |---|---|
 | **Domain** | • A `DocumentNumber` value object (prefix + sequence): builds, validates, compares and formats numbers (BR-2, BR-7, BR-8). It's the only place the format rule lives.<br>• `Invoice.MarkAsSent(number, sentAt)` assigns the number as part of sending. The existing guard (only an `Unpaid` invoice can be sent) means a number can't be assigned twice (BR-6).<br>• `Invoice.RegisterPayment` rejects unsent invoices with `InvoiceErrors.PaymentInvoiceNotSent` (BR-13).<br>• The number is exposed read-only and is `null` until sent. |
 | **Application** | • A new `SendInvoice` slice (command, handler, response): load the invoice, reserve the next number for the invoice series, call `MarkAsSent`, commit, return the number.<br>• A numbering-options type (prefix per series), validated at startup.<br>• `InvoiceResponse` gains a nullable `InvoiceNumber`. |
-| **Infrastructure** | • Implements the sequence port so that BR-4 and BR-5 hold under concurrency (§3.3), with a unique index on the number.<br>• Binds the prefixes from configuration.<br>• Implements the retrofit (§3.5) as part of schema and data initialisation (PER-7). |
+| **Infrastructure** | • Implements the sequence port so that BR-4 and BR-5 hold under concurrency (§3.3), with a unique index on the number.<br>• Provides the prefixes from configuration. Per ADR-005 Amendment 1, they are bound and validated in the composition root (`Program.cs`).<br>• Implements the retrofit (§3.5) as part of schema and data initialisation (PER-7). |
 | **Api** | • New endpoint `POST /invoices/{id}/send`.<br>• Exposes the number in responses.<br>• No numbering logic. |
 
 ### 3.2 Ports (Application-owned, per AP-3 and PER-1)
@@ -92,12 +92,12 @@ Three changes follow from numbering at send:
 
 ### 3.6 Time
 
-- The send time comes from an injectable time source (`TimeProvider` behind an Application-owned abstraction), so the send order (BR-10) and `SentAt` / `DueAt` can be tested deterministically (TST-6).
+- The send time comes from an injectable time source (the BCL `TimeProvider`, used directly per ADR-005 Amendment 1, C6), so the send order (BR-10) and `SentAt` / `DueAt` can be tested deterministically (TST-6).
 - That replaces the direct `DateTime.UtcNow` call in `Invoice.MarkAsSent`, which is why the time is passed in.
 
 ### 3.7 Governance
 
-- **ADR-005** (Proposed) records:
+- **ADR-005** (Accepted 2026-12-06, with Amendment 1) records:
   - the multi-series counter design;
   - optimistic concurrency with retry;
   - the InMemory single-process limitation;

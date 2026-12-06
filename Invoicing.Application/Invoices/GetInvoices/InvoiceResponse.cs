@@ -2,6 +2,7 @@ namespace Invoicing.Application.Invoices.GetInvoices;
 
 public record InvoiceResponse (
     Guid Id,
+    string? InvoiceNumber,
     string CustomerName,
     DateTime CreatedAt,
     string Status,

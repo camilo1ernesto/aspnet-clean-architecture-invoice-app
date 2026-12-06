@@ -42,6 +42,13 @@ tell them apart.
    Malformed requests that can't be bound (for example invalid JSON) keep the framework's 400 response.
 5. Endpoints contain no `try/catch` for these exceptions.
 
+### Amendment 1 (2026-12-06, ADR-005)
+
+- `ConcurrencyConflictException`, a subclass of `ConflictException`, signals that a save lost an optimistic-concurrency check.
+- It maps to **409** with the generic code `concurrency_conflict`. The client may retry.
+- Use cases that retry internally replace it with their own code when they give up. For example, `SendInvoice` uses `invoice.number.concurrency_conflict`.
+- The mapping table is unchanged: the subclass is handled as a `ConflictException`.
+
 ## Consequences
 
 ### Positive

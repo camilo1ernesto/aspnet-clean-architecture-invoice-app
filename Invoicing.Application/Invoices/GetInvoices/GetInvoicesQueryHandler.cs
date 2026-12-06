@@ -11,6 +11,7 @@ internal class GetInvoicesQueryHandler(IInvoiceRepository invoiceRepository)
         var invoices = await invoiceRepository.GetAllAsync();
         return invoices.Select(i => new InvoiceResponse(
             i.Id,
+            i.InvoiceNumber?.ToString(),
             i.Customer?.Name!,
             i.CreatedAt,
             i.Status.ToString(),

@@ -68,6 +68,20 @@ Applied in the change that implements SPEC-003 (GOV-4):
 
 No existing rule is relaxed.
 
+### Amendment 1 — implementation details (2026-12-06)
+
+Recorded while implementing SPEC-003. These refine the decisions above; none relaxes a rule.
+
+- **C1 — Concurrency exception translation.** Application can't reference EF Core (PER-4), so the unit of work in Infrastructure translates `DbUpdateConcurrencyException` into the Application `ConcurrencyConflictException`, a subclass of `ConflictException` (409 per ADR-003). `SendInvoice` catches it to retry, and after the last attempt raises `invoice.number.concurrency_conflict`.
+- **C2 — The InMemory lock is kept.** A spike showed that EF Core InMemory enforces concurrency tokens but **does not save atomically** when a check fails: other changes in the same `SaveChanges` can still be persisted. Tokens alone could therefore leave a gap or an orphan update, so decision 6's in-process lock stays. The lock is taken when a number is reserved and released on commit, on reset, or when the scope's `DbContext` is disposed. `SendInvoice` reserves the number **before** loading the invoice, so the invoice is read inside the serialised section and concurrent sends of the same invoice see it as already sent.
+- **C3 — Retry from fresh state.** `IUnitOfWork` gains `Reset()`, which discards tracked changes (and releases the lock) so each retry reloads the invoice and reserves a fresh value.
+- **C4 — Retrofit through the Domain.** The retrofit uses a guarded `Invoice.AssignRetrofitNumber(number)`. It accepts only issued invoices (`Sent`, `Overdue`, `Paid`) without a number and doesn't change their status or dates. The retrofit orders by the send time, or the creation time for invoices without one, then `CreatedAt`, then `Id`; `Invoice.SentAt` became nullable to represent "never sent".
+- **Other details.**
+  - Sending uses the BCL `TimeProvider` directly; no extra Application abstraction was added (C6).
+  - Prefixes are bound from configuration in the composition root and validated when first resolved, during startup.
+  - The `Invoice` concurrency token is renewed only when the invoice row changes. It doesn't protect concurrent payments that don't change the status (see `architecture.md` §10, PER-6).
+  - On InMemory, the retrofit is one save. A relational provider must batch it inside a transaction, and the unique index on `InvoiceNumber` must be filtered to non-null values (C7).
+
 ## Consequences
 
 ### Positive

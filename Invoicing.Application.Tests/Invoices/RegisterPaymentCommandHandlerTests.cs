@@ -4,6 +4,7 @@ using Invoicing.Application.Tests.Fakes;
 using Invoicing.Domain.Abstractions;
 using Invoicing.Domain.Customers;
 using Invoicing.Domain.Invoices;
+using Invoicing.Domain.Numbering;
 
 namespace Invoicing.Application.Tests.Invoices;
 
@@ -21,6 +22,7 @@ public class RegisterPaymentCommandHandlerTests
         // Total = 100
         _invoice = Invoice.CreateNew(new Customer("John Doe", "johndoe@example.com"),
             [new InvoiceLine("Service", 1, 100m)]);
+        _invoice.MarkAsSent(DocumentNumber.Create("INV", 1), new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc));
         _repository.Invoices.Add(_invoice);
     }
 
@@ -35,7 +37,7 @@ public class RegisterPaymentCommandHandlerTests
         Assert.Equal(40m, response.Amount);
         Assert.Equal("REF-1", response.Reference);
         Assert.Equal(60m, response.OutstandingBalance);
-        Assert.Equal(nameof(InvoiceStatus.Unpaid), response.InvoiceStatus);
+        Assert.Equal(nameof(InvoiceStatus.Sent), response.InvoiceStatus);
         Assert.Equal(_invoice.Payments.Single().Id, response.PaymentId);
     }
 
@@ -79,6 +81,33 @@ public class RegisterPaymentCommandHandlerTests
             new RegisterPaymentCommand(_invoice.Id, 150m, "REF-1"), CancellationToken.None));
 
         Assert.Equal(InvoiceErrors.PaymentExceedsOutstandingBalance, ex.Code);
+        Assert.Equal(0, _unitOfWork.CommitCount);
+    }
+
+    [Fact]
+    public async Task Unsent_invoice_is_rejected_and_does_not_commit()
+    {
+        var unsent = Invoice.CreateNew(new Customer("Jane Smith", "janesmith@example.com"),
+            [new InvoiceLine("Service", 1, 100m)]);
+        _repository.Invoices.Add(unsent);
+
+        var ex = await Assert.ThrowsAsync<DomainException>(() => _handler.Handle(
+            new RegisterPaymentCommand(unsent.Id, 40m, "REF-1"), CancellationToken.None));
+
+        Assert.Equal(InvoiceErrors.PaymentInvoiceNotSent, ex.Code);
+        Assert.Equal(0, _unitOfWork.CommitCount);
+        Assert.Empty(unsent.Payments);
+    }
+
+    [Fact]
+    public async Task Concurrency_conflict_on_commit_surfaces_as_conflict()
+    {
+        _unitOfWork.ConflictsToThrow = 1;
+
+        var ex = await Assert.ThrowsAsync<ConcurrencyConflictException>(() => _handler.Handle(
+            new RegisterPaymentCommand(_invoice.Id, 40m, "REF-1"), CancellationToken.None));
+
+        Assert.IsAssignableFrom<ConflictException>(ex);
         Assert.Equal(0, _unitOfWork.CommitCount);
     }
 
