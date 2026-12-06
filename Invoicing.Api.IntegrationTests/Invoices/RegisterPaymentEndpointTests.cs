@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Invoicing.Api.IntegrationTests.Invoices;
 
 // The API uses a process-wide InMemory database, so every test seeds its own invoice
-// and uses unique payment references.
+// and uses unique payment references. Seeded invoices are sent first (SPEC-003 BR-13).
 public class RegisterPaymentEndpointTests(WebApplicationFactory<Program> factory)
     : IClassFixture<WebApplicationFactory<Program>>
 {
@@ -32,13 +32,13 @@ public class RegisterPaymentEndpointTests(WebApplicationFactory<Program> factory
         Assert.Equal(40m, body.Amount);
         Assert.Equal(reference, body.Reference);
         Assert.Equal(60m, body.OutstandingBalance);
-        Assert.Equal(nameof(InvoiceStatus.Unpaid), body.InvoiceStatus);
+        Assert.Equal(nameof(InvoiceStatus.Sent), body.InvoiceStatus);
 
         var stored = await LoadInvoiceAsync(invoiceId);
         var payment = Assert.Single(stored.Payments);
         Assert.Equal(body.PaymentId, payment.Id);
         Assert.Equal(60m, stored.OutstandingBalance);
-        Assert.Equal(InvoiceStatus.Unpaid, stored.Status);
+        Assert.Equal(InvoiceStatus.Sent, stored.Status);
     }
 
     [Fact]
@@ -116,12 +116,33 @@ public class RegisterPaymentEndpointTests(WebApplicationFactory<Program> factory
         Assert.Single((await LoadInvoiceAsync(invoiceId)).Payments);
     }
 
+    [Fact]
+    public async Task Unsent_invoice_returns_422_and_records_no_payment()
+    {
+        var invoiceId = await SeedInvoiceAsync(totalAmount: 100m, send: false);
+
+        var response = await PostPaymentAsync(invoiceId, 40m, UniqueReference());
+
+        await AssertProblemAsync(response, HttpStatusCode.UnprocessableEntity, InvoiceErrors.PaymentInvoiceNotSent);
+        var stored = await LoadInvoiceAsync(invoiceId);
+        Assert.Empty(stored.Payments);
+        Assert.Equal(InvoiceStatus.Unpaid, stored.Status);
+    }
+
     private Task<HttpResponseMessage> PostPaymentAsync(Guid invoiceId, decimal amount, string reference) =>
         _client.PostAsJsonAsync($"/invoices/{invoiceId}/payments", new { amount, reference });
 
     private static string UniqueReference() => $"REF-{Guid.NewGuid():N}";
 
-    private async Task<Guid> SeedInvoiceAsync(decimal totalAmount)
+    private async Task<Guid> SeedInvoiceAsync(decimal totalAmount, bool send = true)
+    {
+        var invoiceId = await CreateInvoiceAsync(totalAmount);
+        if (send)
+            (await _client.PostAsync($"/invoices/{invoiceId}/send", null)).EnsureSuccessStatusCode();
+        return invoiceId;
+    }
+
+    private async Task<Guid> CreateInvoiceAsync(decimal totalAmount)
     {
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();

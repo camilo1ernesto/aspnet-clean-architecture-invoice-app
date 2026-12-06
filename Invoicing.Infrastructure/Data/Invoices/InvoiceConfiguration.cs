@@ -1,4 +1,5 @@
 using Invoicing.Domain.Invoices;
+using Invoicing.Domain.Numbering;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -8,6 +9,16 @@ internal class InvoiceConfiguration : IEntityTypeConfiguration<Invoice>
 {
     public void Configure(EntityTypeBuilder<Invoice> builder)
     {
+        builder.Property(i => i.InvoiceNumber)
+            .HasConversion(n => n!.ToString(), s => DocumentNumber.Parse(s))
+            .HasMaxLength(DocumentNumber.MaxPrefixLength + 1 + 19);
+
+        // Final safety net for uniqueness (ADR-005 decision 5). Not enforced by InMemory. On a relational
+        // provider this must be filtered to non-null numbers, because unsent invoices have none.
+        builder.HasIndex(i => i.InvoiceNumber).IsUnique();
+
+        builder.Property<Guid>(ApplicationDbContext.VersionProperty).IsConcurrencyToken();
+
         builder.HasMany(i => i.Payments)
             .WithOne()
             .HasForeignKey("InvoiceId");

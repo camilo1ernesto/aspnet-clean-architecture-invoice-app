@@ -1,4 +1,5 @@
 using Invoicing.Application;
+using Invoicing.Infrastructure.Data.Numbering;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -14,6 +15,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<ApplicationDbContext>());
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<IInvoiceRepository, InvoiceRepository>();
+        services.AddScoped<IDocumentNumberSequence, DocumentNumberSequence>();
         return services;
     }
 }
