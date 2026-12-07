@@ -184,6 +184,7 @@ Artifacts:
 - `.claude/agents/architecture-reviewer.md`
 - `.claude/agents/security-reviewer.md`
 - `.claude/agents/test-reviewer.md`
+- `.claude/agents/ai-reviewer.md` (added in Phase 11: security, performance, architecture, tests and AI-generated code; findings by severity; never approves)
 
 Completed Work:
 - Multi-agent review process tested
@@ -340,7 +341,9 @@ Completed:
 - `.claude/hooks/pre-implementation.md`: checks for an approved specification (or issue, for bug fixes), accepted ADRs, identified dependencies and an approved plan; stops and asks for approval on failure.
 - `.claude/hooks/post-implementation.md`: build and tests, acceptance criteria, coding standards, architecture, security, tests and the three-agent review; generates the implementation report.
 - `.claude/hooks/pre-commit.md`: build, tests, architecture tests, formatting, secrets and specification references; blocks the commit on failure.
-- `.claude/hooks/pre-pr.md`: specification complete, acceptance criteria, tests, security and architecture reviews on the final diff; generates the PR summary and waits for human approval.
+- `.claude/hooks/pre-pr.md`: specification complete, acceptance criteria, tests, and the security, architecture, AI and test reviews on the final diff; generates the PR summary and waits for human approval.
+- `docs/guardrails/PR-REVIEW-CHECKLIST.md` (draft): review items for security, performance, reliability, architecture, testing, observability and AI-generated code risks.
+- `.claude/agents/ai-reviewer.md`: lead reviewer persona; findings by severity (Critical, High, Medium, Low); never approves.
 
 Known limitations:
 - The hooks are checklists that agents and the `implement-feature` skill follow. They aren't executable yet (no git hooks or `settings.json` hook entries).

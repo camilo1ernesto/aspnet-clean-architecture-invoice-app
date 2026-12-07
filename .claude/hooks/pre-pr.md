@@ -30,8 +30,8 @@ Review the complete change before it is proposed for merge, **generate the PR su
 | 3 | **Tests passing** | On the final commit, run `dotnet build Invoicing.sln` and `dotnet test Invoicing.sln`. | The build succeeds with no new warnings (C-6), and every test passes, including `Invoicing.ArchitectureTests`. The counts are recorded. |
 | 4 | **Security review completed** | `security-reviewer` has run on the **final** diff (run it again if commits were added after its last run). Map each `SEC-*` requirement of the specification, and AI-GUARDRAILS §4 (S-1…S-16), to the change. | Every finding is fixed, or recorded with a reason and a follow-up. Accepted risks are in `architecture.md` §10 and `docs/deployment-notes.md` (S-11). No secrets are in the branch history (S-8). |
 | 5 | **Architecture review completed** | `architecture-reviewer` has run on the final diff. | Every finding is fixed or recorded. `architecture.md` is updated for any rule, port or concept change (GOV-4), and §10 for any new or resolved deviation (GOV-5). The ADRs the change relies on are *Accepted*. |
-
-`test-reviewer` SHOULD also have run on the final diff (post-implementation check 5). Report its result in the summary.
+| 6 | **AI review completed** | `ai-reviewer` has run on the final diff (run it again if commits were added after its last run; post-implementation check 6). | No Critical findings remain. Each High finding is fixed, or a human has explicitly accepted the risk with a follow-up. Medium findings are fixed or recorded (issue or `architecture.md` §10). Performance, observability and AI-generated code risks have been assessed. |
+| 7 | **Test review completed** | `test-reviewer` has run on the final diff (post-implementation check 5). | Every finding is fixed or recorded, and every acceptance criterion in scope has a test. |
 
 ## Result
 
@@ -81,6 +81,7 @@ The repository has no PR template, so use this structure. It becomes the PR body
 | architecture-reviewer | … | … |
 | security-reviewer | … | … |
 | test-reviewer | … | … |
+| ai-reviewer | … | … |
 
 ### Security and risk
 - <Accepted risks, interim controls, deployment notes, or "none">
@@ -104,5 +105,7 @@ Branch: <branch> → <base>   Commits: <N>
 3. Tests passing              PASS | FAIL — <passed/failed/skipped>
 4. Security review            PASS | FAIL — <reviewer run on final diff; open items>
 5. Architecture review        PASS | FAIL — <reviewer run on final diff; open items>
+6. AI review                  PASS | FAIL — <reviewer run on final diff; findings by severity>
+7. Test review                PASS | FAIL — <reviewer run on final diff; open items>
 Status: WAITING FOR HUMAN APPROVAL | BLOCKED
 ```

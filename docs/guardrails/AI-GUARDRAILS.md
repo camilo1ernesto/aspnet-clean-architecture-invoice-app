@@ -25,7 +25,7 @@ Every non-trivial change passes through these gates in order. A gate is passed o
 | G3 | **Plan** | `docs/plans/PL-NNN-SPEC-NNN-*.md`, or a plan given in the session for small changes, listing the steps, the files affected, the tests and the risks | Human |
 | G4 | **Implementation** | Code and tests on a feature branch, following §2–§5 | Agent or developer |
 | G5 | **Verification** | Build and test output (§5.3), with failures reported rather than hidden | Agent or developer |
-| G6 | **Independent review** | Reports from `architecture-reviewer`, `security-reviewer` and `test-reviewer`, with each finding fixed or recorded with a reason | Agents, then a human |
+| G6 | **Independent review** | Reports from `architecture-reviewer`, `security-reviewer`, `test-reviewer` and `ai-reviewer`, with each finding fixed or recorded with a reason | Agents, then a human |
 | G7 | **Merge** | A PR that meets the Definition of Done (§6) | **Human only** |
 
 **Trivial changes** (a typo, a doc wording fix, a comment) may skip G1–G3. They still need G5 if any code or project file changes. If you're unsure whether a change is trivial, it isn't.
@@ -202,7 +202,7 @@ A change is **Done** only when every applicable item holds.
 - [ ] The acceptance-criterion → test mapping is in the PR (T-2).
 
 **Review**
-- [ ] `architecture-reviewer`, `security-reviewer` and `test-reviewer` have run on the final diff.
+- [ ] `architecture-reviewer`, `security-reviewer`, `test-reviewer` and `ai-reviewer` have run on the final diff, with no Critical findings and every High finding fixed or explicitly accepted by a human.
 - [ ] Every finding is fixed, or recorded with a reason and a follow-up (issue, or an `architecture.md` §10 entry).
 
 **Documentation**
@@ -250,7 +250,7 @@ These apply to Claude Code and to every subagent, skill and MCP-driven action in
 
 ### 7.5 Review agents
 
-- **AG-17** `architecture-reviewer`, `security-reviewer` and `test-reviewer` are **read-only**. They MUST NOT modify code, and each stays within its own concern.
+- **AG-17** `architecture-reviewer`, `security-reviewer`, `test-reviewer` and `ai-reviewer` are **read-only**. They never approve a change. They MUST NOT modify code, and each stays within its own concern.
 - **AG-18** The implementing agent doesn't dismiss a finding without recording why. Disagreements go to the human.
 
 ---
@@ -261,7 +261,8 @@ These apply to Claude Code and to every subagent, skill and MCP-driven action in
 |---|---|
 | `Invoicing.ArchitectureTests` (dependency rules) | In place |
 | No new build warnings (C-6) | Manual, in code review; automation planned for a later phase |
-| Three-agent review (`.claude/agents/`) | In place |
+| Four-agent review (`.claude/agents/`: architecture, security, test, AI reviewer) | In place |
+| PR review checklist (`docs/guardrails/PR-REVIEW-CHECKLIST.md`) | In place (draft) |
 | `implement-feature` skill (structured workflow and report) | In place |
 | Hooks: pre-implementation, post-implementation, pre-commit, pre-PR | **Planned (Phase 11)** |
 

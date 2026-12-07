@@ -1,7 +1,7 @@
 # Pull Request Review Checklist
 
 > **Status:** Draft, awaiting approval (Phase 11)
-> **For:** human reviewers, and the `architecture-reviewer`, `security-reviewer` and `test-reviewer` agents, before a PR is merged (gate G7).
+> **For:** human reviewers, and the `architecture-reviewer`, `security-reviewer`, `test-reviewer` and `ai-reviewer` agents, before a PR is merged (gate G7).
 > **Based on:** [`AI-GUARDRAILS.md`](AI-GUARDRAILS.md), [`architecture.md`](../architecture/architecture.md) and the accepted ADRs. Rule IDs (for example `S-4`, `API-3`) point to those documents, which take precedence over this one.
 
 ## How to use
