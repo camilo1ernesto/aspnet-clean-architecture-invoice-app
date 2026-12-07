@@ -1,6 +1,6 @@
 # SPEC-003: Invoice Number
 
-> **Status:** Draft. All open questions resolved on 2026-12-06 (see §7).
+> **Status:** Implemented (2026-12-06), merged in PR #4. Open questions resolved on 2026-12-06 (see §7).
 > **Amends:** SPEC-001 Register Payment (payments require a sent invoice; see BR-13 and [SPEC-001 amendment A-1](SPEC-001-register-payment.md)).
 > **Depends on:** `docs/architecture/architecture.md`, ADR-001, ADR-002, ADR-003, [ADR-005](../architecture/adr/ADR-005-document-numbering.md)
 > **Required by:** SPEC-002 Invoice Export (BR-12)

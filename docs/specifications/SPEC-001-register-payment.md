@@ -1,3 +1,9 @@
+# SPEC-001: Register Payment
+
+> **Status:** Implemented (2026-11-26), commits 291b5ec and a2f5a83.
+> **Amended by:** [SPEC-003 Invoice Number](SPEC-003-invoice-number.md) (amendment A-1: payments require a sent invoice).
+> **Depends on:** `docs/architecture/architecture.md`, ADR-001, ADR-002, ADR-003
+
 POST /invoices/{invoiceId}/payments
 
 Business Rules
