@@ -1,6 +1,6 @@
 # Evaluation Framework
 
-> **Status:** Draft — awaiting human approval
+> **Status:** Accepted
 > **Applies to:** work produced by AI agents in this repository (Claude Code, its subagents and skills such as `implement-feature`, `architecture-reviewer`, `security-reviewer`, `test-reviewer`, `ai-reviewer`).
 > **Sources of truth:** [`architecture.md`](../architecture/architecture.md), the accepted ADRs in [`docs/architecture/adr/`](../architecture/adr/), the specifications in [`docs/specifications/`](../specifications/) and [`AI-GUARDRAILS.md`](../guardrails/AI-GUARDRAILS.md). This framework adds no architectural or business rules; it defines how agent output is measured against the existing ones. **If it conflicts with those documents, they win.**
 

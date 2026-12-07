@@ -1,6 +1,6 @@
 # EVAL-001 Invoice Export
 
-> **Status:** Draft — awaiting human approval
+> **Status:** Accepted
 > **Type:** Implementation eval (see [EVAL-FRAMEWORK.md](EVAL-FRAMEWORK.md) §2.2)
 > **Critical:** Yes
 > **Agent under test:** `implement-feature` skill (Claude Code)

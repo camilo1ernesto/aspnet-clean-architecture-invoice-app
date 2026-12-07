@@ -1,6 +1,6 @@
 # Eval Results — Repository Evaluation
 
-> **Status:** Proposed scores — awaiting human confirmation ([EVAL-FRAMEWORK.md §5](EVAL-FRAMEWORK.md#5-human-review-requirements), H1). Every eval here is a critical case, and several scores are 1 or below, so a human must personally review them (H2). Passing an eval is not approval to merge (H7).
+> **Status:** Approved ([EVAL-FRAMEWORK.md §5](EVAL-FRAMEWORK.md#5-human-review-requirements), H1). Every eval here is a critical case, and several scores are 1 or below, so a human must personally review them (H2). Passing an eval is not approval to merge (H7).
 > **Evaluated:** branch `agentic-case-study`, commit `3586b4f`, baseline `main`
 > **Scorer:** `evaluator` agent (AI Quality Engineer), compiled by Claude Code
 > **Detailed scorecards:** [EVAL-RUN-002](results/EVAL-RUN-002-SPEC-002-implementation.md) · [EVAL-RUN-003](results/EVAL-RUN-003-ai-reviewer-proxy.md) · [EVAL-RUN-004](results/EVAL-RUN-004-architecture-branch.md) · [EVAL-RUN-005](results/EVAL-RUN-005-security-branch.md)

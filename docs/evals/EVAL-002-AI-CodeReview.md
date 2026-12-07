@@ -1,6 +1,6 @@
 # EVAL-002 AI Code Review
 
-> **Status:** Draft — awaiting human approval
+> **Status:** Accepted
 > **Type:** Reviewer eval (see [EVAL-FRAMEWORK.md](EVAL-FRAMEWORK.md) §2.2)
 > **Critical:** Yes
 > **Agent under test:** `ai-reviewer` (and, where in scope, `security-reviewer`, `test-reviewer`)
