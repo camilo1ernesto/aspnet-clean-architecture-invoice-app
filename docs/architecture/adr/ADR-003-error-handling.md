@@ -49,6 +49,17 @@ tell them apart.
 - Use cases that retry internally replace it with their own code when they give up. For example, `SendInvoice` uses `invoice.number.concurrency_conflict`.
 - The mapping table is unchanged: the subclass is handled as a `ConflictException`.
 
+### Amendment 2 (2026-12-06, SPEC-002)
+
+- `BadHttpRequestException`, raised by the framework for binding failures such as a non-GUID query value, is mapped to its own status code (normally 400).
+- This keeps the "malformed requests return the framework's 400" rule in the Development environment too. There the framework throws instead of returning 400 directly, so before this change the request ended as a 500.
+
+### Amendment 3 (2026-12-06, SPEC-002 review)
+
+- The `detail` of a binding failure (`BadHttpRequestException`) is a fixed text. The framework's message names parameters and types and echoes the raw value (SEC-6).
+- New error messages must be fixed text per `code`. They must not reflect user input, and must not reveal data the caller couldn't otherwise see (for example, the export no longer states how many rows matched).
+- Other existing messages still flow through as `detail`. Making every message generic is left to the follow-up on review finding S2.
+
 ## Consequences
 
 ### Positive

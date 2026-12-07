@@ -1,5 +1,6 @@
 using Invoicing.Application;
 using Invoicing.Infrastructure.Data.Numbering;
+using Invoicing.Infrastructure.Export;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,6 +17,8 @@ public static class DependencyInjection
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<IInvoiceRepository, InvoiceRepository>();
         services.AddScoped<IDocumentNumberSequence, DocumentNumberSequence>();
+        services.AddScoped<IInvoiceExportReader, InvoiceExportReader>();
+        services.AddSingleton<IInvoiceExportFormatter, CsvInvoiceExportFormatter>();
         return services;
     }
 }

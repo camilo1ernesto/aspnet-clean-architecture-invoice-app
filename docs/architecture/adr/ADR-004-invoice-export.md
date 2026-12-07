@@ -50,7 +50,7 @@ Forces:
    - Failures use the ADR-003 convention, so a client never receives a half-written `200`.
    - Cancellation stops the query and the write.
 5. **Currency: one configured system-wide value.**
-   - An Application-owned options type holds a single ISO 4217 code, bound from configuration by Infrastructure and **validated at startup**. The app fails to start if it's missing or invalid.
+   - An Application-owned options type holds a single ISO 4217 code, bound from configuration in the composition root (`Program.cs`, like the numbering prefixes; see Amendment 1) and **validated at startup**. The app fails to start if it's missing or invalid.
    - Every exported row carries it.
    - This is a **temporary** source. When a Money ADR adds currency to the invoice, the export takes the value from the invoice. The file layout doesn't change, and this decision is superseded for that point.
 6. **Security: ship before authentication, with interim controls (risk accepted).**
@@ -69,6 +69,12 @@ Applied in the change that implements SPEC-002 (GOV-4):
 - §10: add the deviation "Invoice export ships without authentication (interim controls per ADR-004)".
 
 No existing rule is relaxed.
+
+### Amendment 1 (2026-12-06, SPEC-002 implementation)
+
+- **Where options are bound (decision 5).** The currency and the rate limit are bound and validated in the composition root (`Program.cs`), following the precedent of `NumberingOptions` (ADR-005). The options type stays Application-owned; API-5 allows composition in `Program.cs`. Infrastructure doesn't read configuration for the export.
+- **Audit timing (decision 6).** A successful export is audited only after the body has been streamed, with the number of rows actually written. A failure or client abort during streaming is audited as `error` or `aborted`. The logged parameters are truncated to 512 characters.
+- **Deferred interim-control hardening.** Forwarded-headers support with trusted proxies, IPv6 prefix partitioning for the rate limit, and the audit log format and retention are open. They are recorded in `architecture.md` §10 and `docs/deployment-notes.md`, and must be decided before the flag is enabled behind a proxy.
 
 ## Consequences
 

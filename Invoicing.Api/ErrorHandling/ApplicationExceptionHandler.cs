@@ -17,6 +17,10 @@ internal sealed class ApplicationExceptionHandler(IProblemDetailsService problem
             NotFoundException => (StatusCodes.Status404NotFound, "Resource not found", null),
             ConflictException e => (StatusCodes.Status409Conflict, "Conflict", e.Code),
             BusinessRuleViolationException e => (StatusCodes.Status422UnprocessableEntity, "Business rule violation", e.Code),
+            // Binding failures (e.g. a non-GUID route or query value) keep the framework's status (ADR-003).
+            // In Development the framework throws instead of returning 400 directly. The framework's message
+            // names parameters and echoes the raw value, so a fixed detail is returned (Amendment 3).
+            BadHttpRequestException e => (e.StatusCode, "Bad request", null),
             _ => (0, null, null)
         };
 
@@ -28,7 +32,12 @@ internal sealed class ApplicationExceptionHandler(IProblemDetailsService problem
         {
             HttpContext = httpContext,
             Exception = exception,
-            ProblemDetails = { Status = status, Title = title, Detail = exception.Message }
+            ProblemDetails =
+            {
+                Status = status,
+                Title = title,
+                Detail = exception is BadHttpRequestException ? "The request is malformed." : exception.Message
+            }
         };
         if (code is not null) context.ProblemDetails.Extensions["code"] = code;
 

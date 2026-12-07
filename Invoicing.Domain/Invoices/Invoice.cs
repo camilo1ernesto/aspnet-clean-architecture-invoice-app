@@ -26,7 +26,7 @@ public class Invoice : BaseEntity
     {
         var invoice = new Invoice { Customer = customer };
         foreach (var line in lines)
-            invoice._items.Add(new InvoiceItem(line.Description, line.Quantity, line.UnitPrice));
+            invoice._items.Add(new InvoiceItem(invoice._items.Count + 1, line.Description, line.Quantity, line.UnitPrice));
         return invoice;
     }
 
