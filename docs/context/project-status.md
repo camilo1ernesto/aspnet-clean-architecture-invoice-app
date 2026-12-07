@@ -238,7 +238,7 @@ Purpose:
 Provide prerequisite dependency required by SPEC-003.
 
 Result:
-Implemented and verified.
+Implemented and verified (commit 96d9f6e, "Share one DbContext between IUnitOfWork and repositories"). Prerequisite for SPEC-003 satisfied.
 
 ---
 
@@ -266,12 +266,35 @@ Prevent uncontrolled architectural drift.
 
 Implementation order:
 
-1. Issue #2
-2. SPEC-003
-3. SPEC-002
+1. Issue #2 — Complete (96d9f6e)
+2. SPEC-003 — Complete (PR #4)
+3. SPEC-002 — Complete (PR #6)
+4. Phase 11 Guardrails and Hooks — In progress
 
 Reason:
 Dependency chain identified during planning.
+
+---
+
+## Decision 4 (2026-12-07)
+
+When a specification is required.
+
+- New features, new business capabilities, architectural changes, breaking changes and security-sensitive changes require an approved specification.
+- Bug fixes that don't change specified behaviour may proceed from a GitHub issue and an approved implementation plan, without a specification.
+- A bug fix that changes business behaviour, a public API, the architecture, a security control or an acceptance criterion requires a specification.
+
+Reason:
+Keep small fixes lightweight without bypassing approval. Recorded in `docs/guardrails/AI-GUARDRAILS.md` §1.
+
+---
+
+## Decision 5 (2026-12-07)
+
+C-6 (no new build warnings) stays a policy requirement. Until a later phase automates it, code review treats every build warning as a defect.
+
+Reason:
+The build doesn't enforce warnings yet.
 
 ---
 
@@ -283,10 +306,12 @@ agentic-case-study
 
 Latest Commit:
 
-4947295
-Merge pull request #6 from camilo1ernesto/feature/spec-002-invoice-export
+8c254af
+feat: Update specifications for payment registration and invoice number
 
 Recent Commits:
+
+8c254af feat: Update specifications for payment registration and invoice number (project status, SPEC-001 amendment, SPEC-003 status)
 
 4947295 Merge pull request #6 (SPEC-002 invoice export)
 
@@ -308,6 +333,14 @@ d36d4f4 Merge pull request #4 (SPEC-003 invoice number)
 
 ## Phase 11 - Guardrails and Hooks
 
+Status: In progress
+
+Completed:
+- `docs/guardrails/AI-GUARDRAILS.md` written and approved (2026-12-07). It covers the workflow and approval gates, coding standards, architecture constraints, security standards, testing requirements, the Definition of Done and agent restrictions.
+
+Remaining:
+- The four hooks listed under Deliverables.
+
 Objectives:
 
 - Introduce AI governance
@@ -318,7 +351,7 @@ Objectives:
 
 Deliverables:
 
-docs/guardrails/AI-GUARDRAILS.md
+docs/guardrails/AI-GUARDRAILS.md (done)
 
 .claude/hooks/pre-implementation.md
 
@@ -332,7 +365,7 @@ docs/guardrails/AI-GUARDRAILS.md
 
 # Immediate Next Task
 
-Start Phase 11 (Guardrails and Hooks).
+Continue Phase 11: define the hooks (pre-implementation, post-implementation, pre-commit, pre-PR), enforcing the gates in `AI-GUARDRAILS.md`.
 
 Open follow-ups from the completed work:
 
@@ -371,4 +404,4 @@ The repository demonstrates:
 
 Current Progress:
 
-10 / 18 phases complete.
+10 / 18 phases complete. Phase 11 in progress (guardrails document approved; hooks remaining).

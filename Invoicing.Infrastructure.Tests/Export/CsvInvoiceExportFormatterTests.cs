@@ -67,7 +67,7 @@ public class CsvInvoiceExportFormatterTests
     [Fact]
     public async Task No_rows_writes_only_the_header()
     {
-        Assert.Equal(1, Text(await WriteInvoicesAsync()).Split("\r\n", StringSplitOptions.RemoveEmptyEntries).Length);
+        Assert.Single(Text(await WriteInvoicesAsync()).Split("\r\n", StringSplitOptions.RemoveEmptyEntries));
     }
 
     [Fact]
