@@ -269,7 +269,7 @@ Implementation order:
 1. Issue #2 — Complete (96d9f6e)
 2. SPEC-003 — Complete (PR #4)
 3. SPEC-002 — Complete (PR #6)
-4. Phase 11 Guardrails and Hooks — In progress
+4. Phase 11 Guardrails and Hooks — Complete (documents; not yet committed)
 
 Reason:
 Dependency chain identified during planning.
@@ -333,13 +333,20 @@ d36d4f4 Merge pull request #4 (SPEC-003 invoice number)
 
 ## Phase 11 - Guardrails and Hooks
 
-Status: In progress
+Status: Complete (2026-12-07; not yet committed)
 
 Completed:
-- `docs/guardrails/AI-GUARDRAILS.md` written and approved (2026-12-07). It covers the workflow and approval gates, coding standards, architecture constraints, security standards, testing requirements, the Definition of Done and agent restrictions.
+- `docs/guardrails/AI-GUARDRAILS.md` written and approved (2026-12-07). It covers the workflow and approval gates (G1–G7), coding standards, architecture constraints, security standards (S-1…S-16, including no hardcoded secrets, no connection strings in source, parameterised access, OWASP, authorization on protected endpoints and CSV formula injection), testing requirements, the Definition of Done and agent restrictions.
+- `.claude/hooks/pre-implementation.md`: checks for an approved specification (or issue, for bug fixes), accepted ADRs, identified dependencies and an approved plan; stops and asks for approval on failure.
+- `.claude/hooks/post-implementation.md`: build and tests, acceptance criteria, coding standards, architecture, security, tests and the three-agent review; generates the implementation report.
+- `.claude/hooks/pre-commit.md`: build, tests, architecture tests, formatting, secrets and specification references; blocks the commit on failure.
+- `.claude/hooks/pre-pr.md`: specification complete, acceptance criteria, tests, security and architecture reviews on the final diff; generates the PR summary and waits for human approval.
 
-Remaining:
-- The four hooks listed under Deliverables.
+Known limitations:
+- The hooks are checklists that agents and the `implement-feature` skill follow. They aren't executable yet (no git hooks or `settings.json` hook entries).
+- `dotnet format --verify-no-changes` fails on existing code (whitespace findings in 8 files), so the pre-commit formatting check covers only staged files until a separate approved reformatting change.
+- C-6 (no new build warnings) is checked in code review until automated.
+- S-15 (authorization) can't be enforced until an identity ADR exists; interim controls apply.
 
 Objectives:
 
@@ -353,19 +360,24 @@ Deliverables:
 
 docs/guardrails/AI-GUARDRAILS.md (done)
 
-.claude/hooks/pre-implementation.md
+.claude/hooks/pre-implementation.md (done)
 
-.claude/hooks/post-implementation.md
+.claude/hooks/post-implementation.md (done)
 
-.claude/hooks/pre-commit.md
+.claude/hooks/pre-commit.md (done)
 
-.claude/hooks/pre-pr.md
+.claude/hooks/pre-pr.md (done)
 
 ---
 
 # Immediate Next Task
 
-Continue Phase 11: define the hooks (pre-implementation, post-implementation, pre-commit, pre-PR), enforcing the gates in `AI-GUARDRAILS.md`.
+Phase 11 documents are complete. Next:
+
+1. Review and commit the Phase 11 documents.
+2. Decide whether to make the hooks executable (git hooks or Claude Code `settings.json` hooks) and whether to reformat the 8 files that fail `dotnet format`, each as a separate approved change.
+3. Align the `implement-feature` skill's report with `post-implementation.md`.
+4. Start Phase 12.
 
 Open follow-ups from the completed work:
 
@@ -404,4 +416,4 @@ The repository demonstrates:
 
 Current Progress:
 
-10 / 18 phases complete. Phase 11 in progress (guardrails document approved; hooks remaining).
+11 / 18 phases complete (Phase 11 documents not yet committed).

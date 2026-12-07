@@ -112,15 +112,16 @@ These summarise binding rules from `architecture.md`. Read that document, and th
 
 ## 4. Security standards
 
-The API has **no authentication yet** (architecture review S1). Every change MUST assume that anyone who can reach the API can call it, and MUST NOT make that exposure worse without an approved specification and ADR.
+All code follows the **OWASP** guidance, in particular the [OWASP Top 10](https://owasp.org/Top10/) and the [OWASP API Security Top 10](https://owasp.org/API-Security/) (S-16). The API has **no authentication yet** (architecture review S1). Every change MUST assume that anyone who can reach the API can call it, and MUST NOT make that exposure worse without an approved specification and ADR.
 
 ### 4.1 Input and trust boundaries
 
-- **S-1** Validate all external input at the Application boundary (shape and format) and enforce business rules in the Domain. Never trust client-supplied identifiers, totals, statuses or numbers.
+- **S-1** **Validate all input.** Every external input (route, query, body, headers, configuration, and files or data from other systems) is validated at the Application boundary for shape, format, length and range. Business rules are enforced in the Domain. Reject invalid input; don't silently correct it. Never trust client-supplied identifiers, totals, statuses or numbers.
 - **S-2** Fields the server assigns (for example the invoice number, status, `SentAt` and totals) MUST NOT be settable from a request. Requests that include them have them ignored (SPEC-003 SEC-3).
 - **S-3** Sequential business identifiers are never access keys. The `Guid` stays the resource identifier (SPEC-003 SEC-1).
-- **S-4** Build queries only through EF Core LINQ or parameterised APIs. Never concatenate SQL or raw filter strings.
-- **S-5** Any output to a file or another system MUST be encoded for that format. For example, the CSV export neutralises formula injection (SPEC-002 SEC-5, ADR-004).
+- **S-4** **Use parameterised database access.** Query only through EF Core LINQ or parameterised APIs (`FromSql` / `ExecuteSql` with interpolated parameters). Never build SQL, filter expressions or sort clauses by concatenating input (`FromSqlRaw` with concatenated values is forbidden). Map user-chosen sort or filter fields through an allow-list.
+- **S-5** Any output to a file or another system MUST be encoded for that format.
+- **S-13** **CSV exports must prevent formula injection.** Every CSV (or spreadsheet) output goes through the single CSV writer (`CsvInvoiceExportFormatter`), which neutralises cells that start with a formula trigger and escapes delimiters, quotes and line breaks (SPEC-002 SEC-5, ADR-004). No other code writes CSV directly. Every new export field is covered by formula-injection tests. Known gaps (leading whitespace, full-width triggers) are recorded in `architecture.md` §10 for the spec owner.
 
 ### 4.2 Data exposure and errors
 
@@ -129,16 +130,19 @@ The API has **no authentication yet** (architecture review S1). Every change MUS
 
 ### 4.3 Secrets and configuration
 
-- **S-8** Never commit secrets, tokens, connection strings with passwords, or `.env` / `settings.local.json` files. MCP credentials stay in user scope, outside the repository.
+- **S-8** **No hardcoded secrets.** Passwords, API keys, tokens, certificates and signing keys MUST NOT appear in source code, tests, configuration files, scripts, documentation or commit history. Don't commit `.env*` or `settings.local.json` files. Secrets come from the environment, .NET user secrets (development) or a secret store. MCP credentials stay in user scope, outside the repository.
+- **S-14** **No connection strings in source.** Connection strings are never written in C# code, and the committed `appsettings*.json` files contain none with credentials. They are supplied per environment by configuration (environment variables, user secrets or a secret store) and read through `IConfiguration` in the composition root. The current EF Core InMemory database name isn't a secret. Adopting a real database (persistence ADR) MUST follow this rule.
 - **S-9** Bind and validate security-relevant configuration in the composition root, and make invalid configuration stop startup (for example numbering prefixes, SPEC-003 SEC-7). Risky features are **off by default** behind a feature flag (for example the export, ADR-004).
 
 ### 4.4 Privileged operations and audit
 
 - **S-10** An irreversible or high-impact operation (for example sending an invoice, or exporting data) MUST be identified in its specification, audited, and recorded as needing a permission once identity exists.
+- **S-15** **Authorization is required on protected endpoints.** Every endpoint that reads or changes business data, or performs a privileged action, is protected. Once identity exists (identity ADR), these endpoints MUST require authentication and an explicit permission (for example `invoices:send`, `invoices:export`), deny by default, and check access to the specific resource, not only the role (OWASP API1/API5). Until then, a protected endpoint MUST NOT ship without the interim controls of S-11 and a recorded accepted risk. A new endpoint's specification states its required permission.
 - **S-11** Interim controls in place of authentication (flag, trusted network, rate limit, audit) are accepted risks. Each MUST be recorded in `architecture.md` §10 and `docs/deployment-notes.md`.
 
 ### 4.5 Supply chain
 
+- **S-16** **Follow OWASP guidance.** Use the OWASP Top 10, the OWASP API Security Top 10 and the OWASP Cheat Sheet Series as the reference for design and review. Each specification's security section and each `security-reviewer` run considers the categories that apply (broken access control, injection, security misconfiguration, sensitive-data exposure, rate limiting and resource consumption, logging and monitoring).
 - **S-12** New dependencies follow C-13. Prefer the BCL and existing packages. Don't add packages from unknown publishers, and don't run scripts from downloaded packages.
 
 ---
